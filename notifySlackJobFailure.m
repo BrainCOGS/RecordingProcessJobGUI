@@ -1,8 +1,8 @@
 function sent = notifySlackJobFailure(action, context, err)
 %NOTIFYSLACKJOBFAILURE Report a failed job upload to Slack, without ever throwing
 %
-%   Called from the catch blocks of createRecording, CreateNewJob and RerunJob
-%   so a failed upload is seen by the pipeline maintainers, not only by whoever
+%   Called from the catch blocks of createRecording, registerSurgery,
+%   CreateNewJob and RerunJob so a failed upload is seen by the pipeline maintainers, not only by whoever
 %   is at the rig. Posts to the 'automation_pipeline_error_notification' webhook
 %   in lab.SlackWebhooks, the channel the automatic pipeline already reports its
 %   own errors to, so no webhook URL lives in this repo.

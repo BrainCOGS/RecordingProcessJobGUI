@@ -28,11 +28,14 @@ function registerSurgery(app, event)
 %   hemisphere, real_ml/ap/depth_coordinates, phi/theta/rho_angle) and these two are
 %   the foreign key back to action.Surgery.
 %
-%   On success the transaction commits and the figure is closed, which releases the
-%   uiwait in addSurgeryData and lets createRecording carry on. On any error the
-%   transaction is cancelled, an error uiconfirm is shown on app.UIFigure - so
-%   nothing is half-written - and the figure is closed anyway: the surgery is lost
-%   and the recording is still registered without it.
+%   On success the transaction commits, app.AllSurgeryStuff.outcome is set to
+%   'registered' and the figure is closed, which releases the uiwait in
+%   addSurgeryData and lets createRecording carry on. On any error the outcome is
+%   set to 'failed', the transaction is cancelled - so nothing is half-written -,
+%   the failure is reported to Slack through notifySlackJobFailure, an error
+%   uiconfirm is shown on app.UIFigure and the figure is closed. createRecording
+%   then asks the operator (confirmRecordingWithoutSurgery) whether to register
+%   the recording without a surgery, before any file is moved.
 %
 %   Inputs:
 %       app (RecordingProcessJobGUI) - The GUI application object
@@ -47,6 +50,7 @@ function registerSurgery(app, event)
 %       - DataJoint tables: action.Surgery, action.SurgeryLocation; a
 %         transaction on their connection (tableConn)
 %       - app.Configuration.RecordingModality (from checkConfiguration)
+%       - notifySlackJobFailure
 %
 %   See also: addSurgeryData, addInsertionDevice, deleteInsertionDevice,
 %             closeSurgeryFigure, createRecording
@@ -77,11 +81,21 @@ try
         insert(action.SurgeryLocation, app.AllSurgeryStuff.devicesStruct);
     end
     conn.commitTransaction
+    app.AllSurgeryStuff.outcome = 'registered';
     close(app.AllSurgeryStuff.surgeryFigure);
 catch err
+    % First, so createRecording asks before moving files whatever fails below.
+    app.AllSurgeryStuff.outcome = 'failed';
     if exist('conn', 'var')
         err = cancelOpenTransaction(conn, err);
     end
+    notifySlackJobFailure('Surgery registration', struct( ...
+        'system', app.Configuration.System, ...
+        'recording_modality', app.Configuration.RecordingModality, ...
+        'subject_fullname', surgery_struct.subject_fullname, ...
+        'user_id', surgery_struct.user_id, ...
+        'surgery_start_time', surgery_struct.surgery_start_time, ...
+        'num_devices', app.AllSurgeryStuff.numDevices), err);
     uiconfirm(app.UIFigure,['Surgery data could not be registered: ' err.message], ...
         '', ...
         'Options',{'OK'}, ...

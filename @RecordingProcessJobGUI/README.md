@@ -78,7 +78,9 @@ extensions) to populate the recording-directory dropdown.
 
 A secondary **surgery figure** (`createComponentsSurgeryFigure`, `addSurgeryData`,
 `registerSurgery`) is raised from Tab 1 when the recording's subject has no
-`action.Surgery` record yet.
+`action.Surgery` record yet. If the surgery is not registered (the insert fails,
+which is reported to Slack, or the dialog is closed), `createRecording` asks
+whether to register the recording without it before any file is moved.
 
 ## Files
 
@@ -230,6 +232,7 @@ modality.
 - **`dirwalk/`** — recursive recording-directory discovery.
 - **ROBOCOPY** — moving recording files to cup (Windows).
 - **Repo-root helpers** — `fetchDataDJTable`, `fetch_table_except`, `tableConn`,
+  `confirmRecordingWithoutSurgery`,
   `convertTable2Categorical`, `loadJSONfile`, `saveJSONfile`, `catstruct`,
   `copy_gui_vars` / `load_gui_vars`, `find_datestr_recording_directory`,
   `get_mod_time_directory`.

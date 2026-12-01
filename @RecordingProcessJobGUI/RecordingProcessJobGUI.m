@@ -482,7 +482,7 @@ classdef RecordingProcessJobGUI < matlab.apps.AppBase
         restoreColorSessionDropDown(app,event);
 
         %Sub surgery figure
-        addSurgeryData(app, subject_fullname, user_id, modality);
+        outcome = addSurgeryData(app, subject_fullname, user_id, modality);
         addInsertionDevice(app, event);
         deleteInsertionDevice(app, event);
         closeSurgeryFigure(app, event);

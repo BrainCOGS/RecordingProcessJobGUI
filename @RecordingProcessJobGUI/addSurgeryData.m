@@ -1,5 +1,5 @@
 
-function addSurgeryData(app, subject_fullname, user_id, modality)
+function outcome = addSurgeryData(app, subject_fullname, user_id, modality)
 %ADDSURGERYDATA Raise the modal surgery dialog and block until it is dismissed
 %
 %   Entry point of the surgery sub-figure. createRecording calls this from the Add
@@ -20,9 +20,12 @@ function addSurgeryData(app, subject_fullname, user_id, modality)
 %       device is not in the table the dropdown is left on its first item.
 %
 %   The final uiwait blocks the caller on the figure until registerSurgery (which
-%   inserts and closes) or closeSurgeryFigure / the Cancel button deletes it. Note
-%   that createRecording does not check whether anything was actually registered:
-%   cancelling simply lets the recording be created without a surgery record.
+%   inserts and closes) or closeSurgeryFigure / the Cancel button deletes it. It
+%   then returns how the dialog ended, from app.AllSurgeryStuff.outcome:
+%   'registered', 'failed' (set by registerSurgery) or 'closed' (the default set
+%   by createComponentsSurgeryFigure: Cancel, or the window closed). When the
+%   surgery was not registered, createRecording asks the operator through
+%   confirmRecordingWithoutSurgery before any file is moved.
 %
 %   Inputs:
 %       app (RecordingProcessJobGUI) - The GUI application object
@@ -33,8 +36,9 @@ function addSurgeryData(app, subject_fullname, user_id, modality)
 %                                      app.DefaultImplantationDevice
 %
 %   Outputs:
-%       None - Populates app.AllSurgeryStuff and blocks on uiwait until the
-%              surgery figure is closed
+%       outcome (char) - 'registered', 'failed' or 'closed'. Populates
+%                        app.AllSurgeryStuff and blocks on uiwait until the
+%                        surgery figure is closed
 %
 %   Dependencies:
 %       - DataJoint tables: lab.User, lab.InsertionDevice
@@ -42,7 +46,7 @@ function addSurgeryData(app, subject_fullname, user_id, modality)
 %         app.DefaultImplantationDevice)
 %
 %   See also: createComponentsSurgeryFigure, registerSurgery, closeSurgeryFigure,
-%             createRecording
+%             createRecording, confirmRecordingWithoutSurgery
 
 
 createComponentsSurgeryFigure(app);
@@ -62,6 +66,8 @@ end
 
 
 uiwait(app.AllSurgeryStuff.surgeryFigure);
+
+outcome = app.AllSurgeryStuff.outcome;
 
 end
 
