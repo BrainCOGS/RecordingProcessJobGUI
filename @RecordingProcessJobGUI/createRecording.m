@@ -57,9 +57,9 @@ function createRecording(app, event)
 %   Dependencies:
 %       - DataJoint tables: recording.Recording, recording.RecordingBehaviorSession,
 %         recording.RecordingRecordingSession, recording.DefaultParams,
-%         action.Surgery; dj.conn transaction
+%         action.Surgery; a transaction on their connection (tableConn)
 %       - createDefaultParamsRecord, buildRecordingDatetime, copyRecording,
-%         addSurgeryData, spec_fullfile,
+%         addSurgeryData, spec_fullfile, tableConn,
 %         fillRecordingTable, fillRecordingSubjectRT, fillRecordingUserRT,
 %         updateBusyLabel, notifySlackJobFailure
 %       - ROBOCOPY (via copyRecording)
@@ -151,6 +151,10 @@ try
         'subject_fullname', key_part.subject_fullname, ...
         'local_directory', this_local_directory, ...
         'recording_directory', key.recording_directory);
+
+    % The connection the inserts go through, taken before anything is moved.
+    % dj.conn() may hold no connection at all (see tableConn).
+    conn = tableConn(recording.Recording);
 catch err
     notifySlackJobFailure('Recording preparation', struct( ...
         'system', app.Configuration.System, ...
@@ -188,9 +192,8 @@ end
 if status ~= -1
     
     %insert values
-    conn = dj.conn();
-    conn.startTransaction();
     try
+        conn.startTransaction();
         %Insert recording and then recordingProcess
         insert(recording.Recording, key);
         recording_id = fetch(recording.Recording, 'ORDER BY recording_id desc LIMIT 1');
@@ -231,7 +234,9 @@ if status ~= -1
         
         
     catch err
-        conn.cancelTransaction
+        if conn.inTransaction
+            conn.cancelTransaction
+        end
         notifySlackJobFailure('Recording registration', slack_context, err);
         uiconfirm(app.UIFigure,['Recording was not created' err.message], ...
             '', ...

@@ -29,7 +29,7 @@ function RegisterPreParamList(app, event)
 %   paramset_idx_field) also come from those structs, because ephys uses
 %   precluster_* names and imaging uses preprocess_* ones - see configParams.
 %
-%   Both inserts run inside a single dj.conn transaction: on success it commits,
+%   Both inserts run inside a single transaction: on success it commits,
 %   reports success, clears the listbox and refreshes the cached params via
 %   fillParams / fillPreParamsSets; on any error it calls cancelTransaction so the
 %   list header cannot be left in the DB without its steps.
@@ -50,7 +50,7 @@ function RegisterPreParamList(app, event)
 %
 %   Dependencies:
 %       - DataJoint: pipeline_ephys_element.PreClusterParamSteps(.Step),
-%         pipeline_imaging_element.PreprocessParamSteps(.Step), dj.conn
+%         pipeline_imaging_element.PreprocessParamSteps(.Step), tableConn
 %       - fillParams, fillPreParamsSets, updateBusyLabel, configParams
 %
 %   See also: AddPreParamStepNewList, MoveStepOrderClicked, DeleteStepClicked, writeParametersDB
@@ -123,9 +123,9 @@ end
 struct_steps = table2struct(table_steps);
 
 %Insert the corresponding records
-conn = dj.conn;
-conn.startTransaction()
 try
+    conn = tableConn(this_steps_table.table_class);
+    conn.startTransaction();
      insert(this_steps_table.table_class(), new_step_record);
      insert(this_steps_step_table.table_class(), struct_steps);
      conn.commitTransaction
@@ -140,7 +140,9 @@ try
     updateBusyLabel(app, true);
 
 catch err
-    conn.cancelTransaction
+    if exist('conn', 'var') && conn.inTransaction
+        conn.cancelTransaction
+    end
     uiconfirm(app.UIFigure,['Preprocess Steps was not created' err.message], ...
     '', ...
     'Options',{'OK'}, ...

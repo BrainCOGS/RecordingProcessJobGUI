@@ -44,7 +44,7 @@ function CreateNewJob(app, event)
 %       - recording_process.Processing, recording_process.ProcessingEphysParams
 %       - fillJobTable, fillRecordingSubject, fillRecordingUser
 %       - spec_fullfile, updateBusyLabel, notifySlackJobFailure
-%       - dj.conn (transaction handling)
+%       - tableConn (transaction handling)
 %
 %   See also: RunJobDiffParams, RerunJob, fillParams2Select, fillJobTable
 
@@ -62,9 +62,9 @@ job_data = fetch(recording_process.Processing & app.jobid_to_copy,'recording_id'
 job_data = rmfield(job_data, 'job_id');
 job_data.status_processing_id = 0;
 
-conn = dj.conn();
-conn.startTransaction();
 try
+    conn = tableConn(recording_process.Processing);
+    conn.startTransaction();
     %Insert recording and then recordingProcess 
     insert(recording_process.Processing, job_data);
     new_job_id = fetch(recording_process.Processing, 'ORDER BY job_id desc LIMIT 1');
@@ -102,7 +102,9 @@ try
      updateBusyLabel(app, true);
 
 catch err
-    conn.cancelTransaction
+    if exist('conn', 'var') && conn.inTransaction
+        conn.cancelTransaction
+    end
     notifySlackJobFailure('Job creation', struct( ...
         'system', app.Configuration.System, ...
         'source_job_id', app.jobid_to_copy.job_id, ...

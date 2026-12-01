@@ -34,7 +34,7 @@ function RerunJob(app, event)
 %   Dependencies:
 %       - recording_process.Processing, recording_process.LogStatus
 %       - fillJobTable, fillRecordingSubject, fillRecordingUser
-%       - dj.conn (transaction handling), notifySlackJobFailure
+%       - tableConn (transaction handling), notifySlackJobFailure
 %
 %   See also: jobTableSelected, RunJobDiffParams, CreateNewJob, fillJobStatusTable
 
@@ -44,9 +44,9 @@ job_id = app.JobTable.Data{app.selectedJobRow,idx_job_id_column};
 query.job_id = job_id;
 
 
-conn = dj.conn();
-conn.startTransaction();
 try
+    conn = tableConn(recording_process.Processing);
+    conn.startTransaction();
         
     log_status_record.job_id = job_id;
     log_status_record.status_processing_id_old = -1;
@@ -69,7 +69,9 @@ try
     
     
 catch err
-    conn.cancelTransaction
+    if exist('conn', 'var') && conn.inTransaction
+        conn.cancelTransaction
+    end
     notifySlackJobFailure('Job rerun', struct( ...
         'system', app.Configuration.System, ...
         'job_id', job_id), err);
