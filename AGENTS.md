@@ -11,6 +11,7 @@ uv run --isolated --no-project --with phy --with pytest pytest PythonScripts/tes
 uv run --no-cache --script tests/test_open_phy_dat_path.py
 uv run --no-cache --script tests/test_iblapps_version.py
 uv run --no-cache --script tests/test_matlab_export.py
+uv run --no-cache --script tests/test_python_pin.py
 ```
 
 MATLAB tests: `runtests({'tests/TestBuildUvScriptCall.m', 'tests/TestOutputDirMatch.m', 'tests/TestSlackJobFailure.m', 'tests/TestBuildRecordingDatetime.m'})`
@@ -22,6 +23,14 @@ Lint: `uvx prek run --all-files` (the same as CI's Lint workflow).
 ## Pins and gotchas
 
 - `datajoint==0.14.10` exactly.
+- `.python-version` pins the project venv to 3.14. Without it uv picks the newest
+  installed CPython, and on a version `uv.lock` has no wheels for it tries to
+  compile pydantic-core and friends, which rigs can't. Bump it only once
+  `tests/test_python_pin.py` passes for the new version.
+- The launcher scripts (`open_phy.py`, `open_suite2p.py`, `open_ibl_atlas.py`,
+  `prepare_ephys_ibl_data.py`) resolve outside `uv.lock`, so they cap
+  `requires-python` at `<3.15` for the same reason (h5py, fill-voids, pandas and
+  scikit-image have no cp315 wheels). Raise the cap with the pin.
 - The vendored MATLAB toolboxes (`mym-mariadbconn/`, `modDataJoint/`, `GHToolbox/`,
   ...) are third-party: no hook touches them, and don't edit them.
 - `PythonScripts/dj_local_conf.json` carries a live DB password for the compiled
