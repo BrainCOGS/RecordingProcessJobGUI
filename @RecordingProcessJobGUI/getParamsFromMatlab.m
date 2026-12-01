@@ -41,7 +41,7 @@ function [PreprocessParams, ProcessParams, PreProcessParamList] = getParamsFromM
 %   list.
 %
 %   Dependencies:
-%       - fetch_table_except (SELECT all columns but one, via dj.conn)
+%       - fetch_table_except (SELECT all columns but one, through the table's connection)
 %       - fetchDataDJTable
 %       - DataJoint tables reached through the registries:
 %         pipeline_ephys_element.ClusteringParamSet, PreClusterParamSet,
@@ -50,7 +50,7 @@ function [PreprocessParams, ProcessParams, PreProcessParamList] = getParamsFromM
 %
 %   See also: fillParams, configParams, getMethods, getDefaultParamsMod
 
-ephys_params = fetch_table_except(dj.conn, ...
+ephys_params = fetch_table_except( ...
     app.param_table_names.electrophysiology.table_class, 'params');
 %Rename vars to "common" param method field
 ephys_params = renamevars(ephys_params,...
@@ -59,12 +59,12 @@ ephys_params = renamevars(ephys_params,...
 
 ephys_params.recording_modality = repmat({'electrophysiology'},size(ephys_params,1),1);
 
-imaging_params = fetch_table_except(dj.conn, ...
+imaging_params = fetch_table_except( ...
     app.param_table_names.imaging.table_class, 'params');
 imaging_params.recording_modality = repmat({'imaging'},size(imaging_params,1),1);
 
 
-ephys_preparams = fetch_table_except(dj.conn, ...
+ephys_preparams = fetch_table_except( ...
     app.preparam_table_names.electrophysiology.table_class, 'params');
 %Rename vars to "common" preparam method field
 ephys_preparams = renamevars(ephys_preparams,...

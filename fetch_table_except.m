@@ -1,7 +1,7 @@
-function data = fetch_table_except(conn, table_class, fields_remove)
+function data = fetch_table_except(table_class, fields_remove)
 %FETCH_TABLE_EXCEPT Fetch every column of a DataJoint table except some
 %
-%   Reads a whole DataJoint table over a raw SQL connection while excluding
+%   Reads a whole DataJoint table over its raw SQL connection while excluding
 %   named columns. It exists because fetch() cannot say "everything but X":
 %   the paramset tables carry a large `params` blob that the GUI never needs
 %   when it only wants the paramset list, so getParamsFromMatlab calls this to
@@ -12,10 +12,10 @@ function data = fetch_table_except(conn, table_class, fields_remove)
 %   whole table is returned - there is no restriction argument.
 %
 %   Inputs:
-%       conn          (dj.Connection) - Open DataJoint connection, normally
-%                                       dj.conn. Used for its query() method
 %       table_class   (dj.Relvar)     - Table object whose fullTableName gives
-%                                       the `database`.`table` to read
+%                                       the `database`.`table` to read, and
+%                                       whose connection (tableConn) runs the
+%                                       queries
 %       fields_remove (char/cell)     - Column name, or cellstr of column names,
 %                                       to leave out of the SELECT. A char is
 %                                       wrapped into a cell automatically
@@ -25,10 +25,11 @@ function data = fetch_table_except(conn, table_class, fields_remove)
 %                      variable per remaining column
 %
 %   Dependencies:
-%       - DataJoint (dj.conn, relvar.fullTableName, conn.query)
+%       - DataJoint (tableConn, relvar.fullTableName, conn.query)
 %
 %   See also: fetchDataDJTable, getParamsFromMatlab, convertTable2Categorical
 
+conn = tableConn(table_class);
 table_name= table_class.fullTableName;
 
 all_fields = conn.query(['DESCRIBE ' table_name]);

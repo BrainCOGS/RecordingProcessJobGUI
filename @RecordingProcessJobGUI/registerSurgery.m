@@ -4,7 +4,7 @@ function registerSurgery(app, event)
 %
 %   ButtonPushed callback for the green "Register Surgery Data" button of the
 %   surgery sub-figure - the only place this dialog writes anything. Inserts into
-%   exactly two tables inside one dj.conn transaction:
+%   exactly two tables inside one transaction:
 %     - action.Surgery, always: one row keyed by subject_fullname +
 %       surgery_start_time.
 %     - action.SurgeryLocation, only if app.AllSurgeryStuff.numDevices > 0: the
@@ -44,8 +44,8 @@ function registerSurgery(app, event)
 %              the surgery figure
 %
 %   Dependencies:
-%       - DataJoint tables: action.Surgery, action.SurgeryLocation; dj.conn
-%         transaction
+%       - DataJoint tables: action.Surgery, action.SurgeryLocation; a
+%         transaction on their connection (tableConn)
 %       - app.Configuration.RecordingModality (from checkConfiguration)
 %
 %   See also: addSurgeryData, addInsertionDevice, deleteInsertionDevice,
@@ -68,10 +68,10 @@ for i=1:app.AllSurgeryStuff.numDevices
     app.AllSurgeryStuff.devicesStruct(i).surgery_start_time = datestr(app.AllSurgeryStuff.datePicker.Value, 'YYYY-mm-dd');
 end
 
-conn = dj.conn();
-conn.startTransaction();
 try
-    %Insert recording and then recordingProcess
+    % The connection the inserts go through; dj.conn() may hold none (tableConn)
+    conn = tableConn(action.Surgery);
+    conn.startTransaction();
     insert(action.Surgery, surgery_struct);
     if app.AllSurgeryStuff.numDevices > 0
         insert(action.SurgeryLocation, app.AllSurgeryStuff.devicesStruct);
@@ -79,7 +79,9 @@ try
     conn.commitTransaction
     close(app.AllSurgeryStuff.surgeryFigure);
 catch err
-    conn.cancelTransaction
+    if exist('conn', 'var') && conn.inTransaction
+        conn.cancelTransaction
+    end
     uiconfirm(app.UIFigure,['Surgery data could not be registered' err.message], ...
         '', ...
         'Options',{'OK'}, ...

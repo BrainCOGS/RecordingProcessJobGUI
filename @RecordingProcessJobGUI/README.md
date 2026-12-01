@@ -213,6 +213,9 @@ modality.
 
 - **DataJoint** (`modDataJoint/`) over MySQL/MariaDB (`mym-mariadbconn/`) — every
   table access. `connect_tech()` opens the connection; `DB_PREFIX` is `u19_`.
+  Callbacks take the connection from the table they write to with
+  `tableConn(<table>)`, never `dj.conn()`: `connect_tech` does not store its
+  credentials in `dj.config`, so `dj.conn()` cannot reconnect on its own.
 - **U19 pipeline schemas** — `recording` (Recording, Status, Modality,
   DefaultParams, RecordingBehaviorSession, RecordingRecordingSession),
   `recording_process` (Processing, Status, LogStatus), `subject`, `lab`,
@@ -226,7 +229,7 @@ modality.
   in-tree copy to keep in sync.
 - **`dirwalk/`** — recursive recording-directory discovery.
 - **ROBOCOPY** — moving recording files to cup (Windows).
-- **Repo-root helpers** — `fetchDataDJTable`, `fetch_table_except`,
+- **Repo-root helpers** — `fetchDataDJTable`, `fetch_table_except`, `tableConn`,
   `convertTable2Categorical`, `loadJSONfile`, `saveJSONfile`, `catstruct`,
   `copy_gui_vars` / `load_gui_vars`, `find_datestr_recording_directory`,
   `get_mod_time_directory`.
