@@ -8,10 +8,9 @@ function closeSurgeryFigure(app, event)
 %   the figure - contrast registerSurgery, which inserts first and then closes.
 %
 %   Closing the figure is what releases the uiwait that addSurgeryData is blocked
-%   on, so this is how the user returns control to createRecording. Note that
-%   createRecording does not check whether a surgery was actually registered, so
-%   cancelling here means the recording is still created and the subject still has
-%   no action.Surgery record.
+%   on, so this is how the user returns control to createRecording. The dialog's
+%   outcome stays 'closed', so createRecording asks (confirmRecordingWithoutSurgery)
+%   whether to register the recording without a surgery before any file is moved.
 %
 %   Inputs:
 %       app (RecordingProcessJobGUI) - The GUI application object

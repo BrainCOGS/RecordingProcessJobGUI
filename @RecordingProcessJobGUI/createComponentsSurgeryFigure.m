@@ -42,6 +42,11 @@ function createComponentsSurgeryFigure(app)
 % Create UIFigure and hide until all components are created
 
 app.AllSurgeryStuff = struct();
+% How the dialog ended, returned by addSurgeryData. registerSurgery sets
+% 'registered' or 'failed'; Cancel or closing the window leaves 'closed'.
+app.AllSurgeryStuff.outcome = 'closed';
+% The error of a failed insert, shown in createRecording's prompt.
+app.AllSurgeryStuff.error_message = '';
 
 app.AllSurgeryStuff.surgeryFigure = uifigure('WindowStyle','modal', 'Visible','off');
 screenSize = get(groot,'ScreenSize');

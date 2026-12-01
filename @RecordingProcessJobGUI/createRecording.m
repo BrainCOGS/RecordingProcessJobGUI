@@ -34,7 +34,10 @@ function createRecording(app, event)
 %   data to cup itself, statuses 0 (new) and 1 (copying) are skipped.
 %
 %   If app.SurgeryCheckBox is set and action.Surgery has no entry for the subject,
-%   addSurgeryData is called first. On success the recording id is reported, the
+%   addSurgeryData is called first. If the surgery was not registered (the insert
+%   failed, or the dialog was closed), confirmRecordingWithoutSurgery asks whether
+%   to register the recording without one. Cancel stops there, before any file
+%   is moved, and frees the button again. On success the recording id is reported, the
 %   Recording Table tab is refreshed and selected, and the param selection state
 %   (app.PreParamSelectionTable / app.ParamSelectionTable and the fragment list
 %   boxes) is reset. On any error inside the transaction it is cancelled, so a
@@ -59,7 +62,7 @@ function createRecording(app, event)
 %         recording.RecordingRecordingSession, recording.DefaultParams,
 %         action.Surgery; a transaction on their connection (tableConn)
 %       - createDefaultParamsRecord, buildRecordingDatetime, copyRecording,
-%         addSurgeryData, spec_fullfile, tableConn,
+%         addSurgeryData, confirmRecordingWithoutSurgery, spec_fullfile, tableConn,
 %         fillRecordingTable, fillRecordingSubjectRT, fillRecordingUserRT,
 %         updateBusyLabel, notifySlackJobFailure
 %       - ROBOCOPY (via copyRecording)
@@ -108,10 +111,23 @@ try
     end
 
 
-    % Add surgery if needed
+    % Add surgery if needed. If it was not registered (insert failed, or the
+    % dialog was closed), the operator decides now, before any file is moved.
     surgery_info = fetch(action.Surgery & key_part);
     if app.SurgeryCheckBox.Value && isempty(surgery_info)
-       addSurgeryData(app, key_part.subject_fullname, user_id, app.Configuration.RecordingModality);
+        surgery_outcome = addSurgeryData(app, key_part.subject_fullname, user_id, app.Configuration.RecordingModality);
+        proceed = confirmRecordingWithoutSurgery(key_part.subject_fullname, surgery_outcome, ...
+            @(msg, title, options, cancel_option) uiconfirm(app.UIFigure, msg, title, ...
+                'Options', options, ...
+                'DefaultOption', cancel_option, ...
+                'CancelOption', cancel_option, ...
+                'Icon', 'warning'), ...
+            app.AllSurgeryStuff.error_message);
+        if ~proceed
+            event.Source.Enable = 'on';
+            updateBusyLabel(app, true);
+            return
+        end
     end
 
 

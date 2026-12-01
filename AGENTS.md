@@ -14,7 +14,7 @@ uv run --no-cache --script tests/test_matlab_export.py
 uv run --no-cache --script tests/test_python_pin.py
 ```
 
-MATLAB tests: `runtests({'tests/TestBuildUvScriptCall.m', 'tests/TestOutputDirMatch.m', 'tests/TestSlackJobFailure.m', 'tests/TestBuildRecordingDatetime.m', 'tests/TestTableConn.m', 'tests/TestCancelOpenTransaction.m'})`
+MATLAB tests: `runtests({'tests/TestBuildUvScriptCall.m', 'tests/TestOutputDirMatch.m', 'tests/TestSlackJobFailure.m', 'tests/TestBuildRecordingDatetime.m', 'tests/TestTableConn.m', 'tests/TestCancelOpenTransaction.m', 'tests/TestRecordingWithoutSurgery.m'})`
 with the repo on the path. CI runs Python on ubuntu and windows, because rigs run
 Windows and `open_phy.py` handles UNC and long paths.
 
