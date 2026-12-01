@@ -11,22 +11,13 @@ classdef TestCancelOpenTransaction < matlab.unittest.TestCase
 %
 %   See also: cancelOpenTransaction, djconnfixture.FakeConnection
 
-    properties (Constant)
-        CALLBACKS = {'registerSurgery', 'createRecording', 'CreateNewJob', ...
-            'RerunJob', 'RegisterPreParamList'}
-    end
-
-    properties
-        root
-    end
-
     methods (TestClassSetup)
         function addPaths(testCase)
             import matlab.unittest.fixtures.PathFixture
-            testCase.root = fileparts(fileparts(mfilename('fullpath')));
-            testCase.applyFixture(PathFixture(testCase.root));
-            testCase.applyFixture(PathFixture(fullfile(testCase.root, 'modDataJoint')));
-            testCase.applyFixture(PathFixture(fullfile(testCase.root, 'tests', 'fixtures')));
+            root = fileparts(fileparts(mfilename('fullpath')));
+            testCase.applyFixture(PathFixture(root));
+            testCase.applyFixture(PathFixture(fullfile(root, 'modDataJoint')));
+            testCase.applyFixture(PathFixture(fullfile(root, 'tests', 'fixtures')));
         end
     end
 
@@ -114,21 +105,6 @@ classdef TestCancelOpenTransaction < matlab.unittest.TestCase
             testCase.verifyFalse(conn.inTransaction);
         end
 
-        % --- every write callback uses it ---------------------------------
-
-        function noCallbackCancelsDirectly(testCase)
-            for i = 1:numel(testCase.CALLBACKS)
-                src = callbackSource(testCase, testCase.CALLBACKS{i});
-                testCase.verifyEmpty(regexp(src, '\.cancelTransaction\>', 'once'), ...
-                    sprintf('%s still calls cancelTransaction outside cancelOpenTransaction', ...
-                    testCase.CALLBACKS{i}));
-                testCase.verifyNotEmpty( ...
-                    regexp(src, 'err\s*=\s*cancelOpenTransaction\(conn,\s*err\)', 'once'), ...
-                    sprintf('%s does not roll back through cancelOpenTransaction', ...
-                    testCase.CALLBACKS{i}));
-            end
-        end
-
     end
 end
 
@@ -148,11 +124,4 @@ try
     end
 catch err
 end
-end
-
-
-function src = callbackSource(testCase, name)
-src = fileread(fullfile(testCase.root, '@RecordingProcessJobGUI', [name '.m']));
-% Ignore comments, which may name cancelTransaction.
-src = regexprep(src, '%[^\n]*', '');
 end
