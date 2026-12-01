@@ -72,6 +72,9 @@ jobs:
       - name: matlab_export.py tests
         run: uv run --no-cache --script tests/test_matlab_export.py
 
+      - name: .python-version pin tests
+        run: uv run --no-cache --script tests/test_python_pin.py
+
   matlab:
     name: MATLAB
     runs-on: ubuntu-latest
