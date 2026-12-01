@@ -45,6 +45,9 @@ function createRecording(app, event)
 %   remain on cup. Any failure -- reading the form and the DB before
 %   the copy, the copy itself, or the insert -- shows one error dialog, re-enables
 %   the button and is reported to Slack through notifySlackJobFailure.
+%   If something fails after the commit (refreshing the tables or the dialog),
+%   the recording is registered: the GUI says so with a warning, nothing goes
+%   to Slack and the button stays off, so it cannot be registered twice.
 %
 %   Inputs:
 %       app (RecordingProcessJobGUI) - The GUI application object
@@ -208,6 +211,7 @@ end
 if status ~= -1
     
     %insert values
+    committed = false;
     try
         conn.startTransaction();
         %Insert recording and then recordingProcess
@@ -227,7 +231,8 @@ if status ~= -1
         end
         insert(recording.DefaultParams, default_params_record);
         conn.commitTransaction
-        
+        committed = true;
+
         fillRecordingTable(app);
         fillRecordingSubjectRT(app);
         fillRecordingUserRT(app);
@@ -250,15 +255,26 @@ if status ~= -1
         
         
     catch err
-        err = cancelOpenTransaction(conn, err);
-        notifySlackJobFailure('Recording registration', slack_context, err);
-        uiconfirm(app.UIFigure,['Recording was not created: ' err.message], ...
-            '', ...
-            'Options',{'OK'}, ...
-            'Icon','error');
-        event.Source.Enable = 'on';
-        updateBusyLabel(app, true);
-        %error(err.message);
+        if committed
+            % The recording is registered; only updating the GUI failed. The
+            % button stays off, as on success: a retry would register it twice.
+            updateBusyLabel(app, true);
+            uiconfirm(app.UIFigure, ['Recording was registered with id ' ...
+                num2str(recording_id.recording_id) ...
+                ', but updating the GUI afterwards failed: ' err.message], ...
+                '', ...
+                'Options',{'OK'}, ...
+                'Icon','warning');
+        else
+            err = cancelOpenTransaction(conn, err);
+            notifySlackJobFailure('Recording registration', slack_context, err);
+            uiconfirm(app.UIFigure,['Recording was not created: ' err.message], ...
+                '', ...
+                'Options',{'OK'}, ...
+                'Icon','error');
+            event.Source.Enable = 'on';
+            updateBusyLabel(app, true);
+        end
     end
     
 else

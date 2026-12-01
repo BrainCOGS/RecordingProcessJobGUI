@@ -21,6 +21,8 @@ function RerunJob(app, event)
 %   table plus its user/subject filter dropdowns are reloaded. On any failure the
 %   transaction is cancelled, so the status and the log row can never disagree,
 %   and the failure is reported to Slack through notifySlackJobFailure.
+%   If something fails after the commit, the job is restarted: the GUI says so
+%   with a warning and nothing goes to Slack.
 %
 %   Inputs:
 %       app (RecordingProcessJobGUI) - The application object
@@ -44,10 +46,11 @@ job_id = app.JobTable.Data{app.selectedJobRow,idx_job_id_column};
 query.job_id = job_id;
 
 
+committed = false;
 try
     conn = tableConn(recording_process.Processing);
     conn.startTransaction();
-        
+
     log_status_record.job_id = job_id;
     log_status_record.status_processing_id_old = -1;
     log_status_record.status_processing_id_new = 0;
@@ -57,7 +60,8 @@ try
     update(recording_process.Processing & query, 'status_processing_id', 0);
     insert(recording_process.LogStatus, log_status_record);
     conn.commitTransaction
-    
+    committed = true;
+
     uiconfirm(app.UIFigure,'Job restarted successfully !', ...
         'Job Rerun Success', ...
         'Options',{'OK'}, ...
@@ -69,6 +73,16 @@ try
     
     
 catch err
+    if committed
+        % The job is restarted; only updating the GUI failed.
+        updateBusyLabel(app, true);
+        uiconfirm(app.UIFigure, ['Job was restarted, but updating the GUI ' ...
+            'afterwards failed: ' err.message], ...
+            '', ...
+            'Options',{'OK'}, ...
+            'Icon','warning');
+        return
+    end
     if exist('conn', 'var')
         err = cancelOpenTransaction(conn, err);
     end
