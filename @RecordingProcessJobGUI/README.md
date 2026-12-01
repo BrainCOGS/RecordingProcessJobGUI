@@ -220,8 +220,9 @@ modality.
   credentials in `dj.config`, so `dj.conn()` cannot reconnect on its own.
   For the same reason `configParams` builds every schema the GUI uses with
   `loadSchemas` right after `connect_tech()`, so no schema needs `dj.conn()`
-  later. A new schema package must be added to that list
-  (`tests/TestLoadSchemas.m` checks it).
+  later. A new schema package must be added to that list by hand; no test
+  checks it. If the login is lost anyway, `tableConn` logs in again once with
+  `connect_tech`.
 - **U19 pipeline schemas** — `recording` (Recording, Status, Modality,
   DefaultParams, RecordingBehaviorSession, RecordingRecordingSession),
   `recording_process` (Processing, Status, LogStatus), `subject`, `lab`,

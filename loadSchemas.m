@@ -14,6 +14,17 @@ function loadSchemas(packages)
 %   gives each one the login's connection. Its tables, and tableConn, then use
 %   that connection and never go back to dj.conn.
 %
+%   This covers dj.conn losing the login on its own: its persistent cleared
+%   with 'clear conn', or a second +dj/conn.m first on the path. 'clear
+%   functions' or 'clear all' also wipes the getSchema persistents, so the
+%   next use of a table rebuilds its schema through dj.conn; for the write
+%   callbacks tableConn covers that by logging in again with connect_tech.
+%
+%   A package that fails to load gives a warning naming it, and the rest still
+%   load, so one schema (say pipeline_imaging_element on an ephys rig) cannot
+%   stop the GUI from opening. That schema then loads on its first use, as
+%   before.
+%
 %   Building a dj.Schema loads its table list from the server. That is work
 %   the first use of the schema did anyway; it now happens at startup.
 %
@@ -36,6 +47,11 @@ end
 
 packages = cellstr(packages);
 for i = 1:numel(packages)
-    feval([packages{i} '.getSchema']);
+    try
+        feval([packages{i} '.getSchema']);
+    catch err
+        warning('loadSchemas:NotLoaded', 'Schema %s not loaded at startup: %s', ...
+            packages{i}, err.message);
+    end
 end
 end

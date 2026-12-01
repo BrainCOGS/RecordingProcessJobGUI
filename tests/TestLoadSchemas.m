@@ -48,29 +48,59 @@ classdef TestLoadSchemas < matlab.unittest.TestCase
         % --- the reported failure -----------------------------------------
 
         function firstUseAfterTheLoginIsLostFails(testCase)
-            % #54: tableConn cannot help when the schema is not built yet.
+            % #54: a schema that is not built yet needs dj.conn, which has no
+            % login left. Logging in again does not help here either.
             import matlab.unittest.constraints.Throws
             djschemafixture.loginConn('forget');
-            testCase.verifyThat(@() tableConn(djschemafixture.Item), ...
+            testCase.verifyThat(@() tableConn(djschemafixture.Item, @noLogin), ...
                 Throws('MATLAB:unassignedOutputs'));
         end
 
         function loadedSchemaKeepsTheLogin(testCase)
             loadSchemas({'djschemafixture'});
             djschemafixture.loginConn('forget');
-            testCase.verifySameHandle(tableConn(djschemafixture.Item), testCase.Login);
+            testCase.verifySameHandle( ...
+                tableConn(djschemafixture.Item, @noLogin), testCase.Login);
         end
 
         function acceptsOnePackageName(testCase)
             loadSchemas("djschemafixture");
             djschemafixture.loginConn('forget');
-            testCase.verifySameHandle(tableConn(djschemafixture.Item), testCase.Login);
+            testCase.verifySameHandle( ...
+                tableConn(djschemafixture.Item, @noLogin), testCase.Login);
         end
 
-        function unknownPackageFails(testCase)
-            testCase.verifyError(@() loadSchemas({'no_such_schema_package'}), ...
-                'MATLAB:UndefinedFunction');
+        % --- one schema failing does not stop the GUI from opening --------
+
+        function failingPackageOnlyWarns(testCase)
+            testCase.verifyWarning( ...
+                @() loadSchemas({'no_such_schema_package', 'djschemafixture'}), ...
+                'loadSchemas:NotLoaded');
+            % The packages after it still load.
+            djschemafixture.loginConn('forget');
+            testCase.verifySameHandle( ...
+                tableConn(djschemafixture.Item, @noLogin), testCase.Login);
+        end
+
+        % --- tableConn logs in again when the login is gone ---------------
+
+        function tableConnLogsInAgainOnce(testCase)
+            % e.g. 'clear functions' wiped the login and the saved schemas.
+            djschemafixture.loginConn('forget');
+            relogin = testCase.Login;
+            logins = 0;
+            function login()
+                logins = logins + 1;
+                djschemafixture.loginConn('set', relogin);
+            end
+            testCase.verifySameHandle(tableConn(djschemafixture.Item, @login), relogin);
+            testCase.verifyEqual(logins, 1);
         end
 
     end
+end
+
+
+function noLogin()
+% Stands in for a connect_tech that does not bring the login back.
 end
