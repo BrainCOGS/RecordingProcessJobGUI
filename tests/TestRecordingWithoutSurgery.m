@@ -48,6 +48,26 @@ classdef TestRecordingWithoutSurgery < matlab.unittest.TestCase
             testCase.verifySubstring(msg, 'Slack');
         end
 
+        function failedSurgeryShowsTheError(testCase)
+            % The prompt waits for the operator, so the error is shown there
+            % rather than in a separate dialog that the prompt would cover.
+            calls = containers.Map('KeyType', 'double', 'ValueType', 'any');
+            confirmRecordingWithoutSurgery(testCase.Subject, 'failed', ...
+                @(varargin) recordAndAnswer(calls, 'Cancel', varargin{:}), ...
+                'Duplicate entry ''jk8386_jknpx11-2026-11-30'' at 100% %s');
+            args = calls(1);
+            testCase.verifySubstring(args{1}, ...
+                'Error: Duplicate entry ''jk8386_jknpx11-2026-11-30'' at 100% %s');
+        end
+
+        function closedDialogHasNoError(testCase)
+            calls = containers.Map('KeyType', 'double', 'ValueType', 'any');
+            confirmRecordingWithoutSurgery(testCase.Subject, 'closed', ...
+                @(varargin) recordAndAnswer(calls, 'Cancel', varargin{:}), 'stale');
+            args = calls(1);
+            testCase.verifyFalse(contains(args{1}, 'Error:'));
+        end
+
         function closedDialogAsks(testCase)
             calls = containers.Map('KeyType', 'double', 'ValueType', 'any');
             confirmRecordingWithoutSurgery(testCase.Subject, 'closed', ...

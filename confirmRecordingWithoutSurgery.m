@@ -1,4 +1,4 @@
-function proceed = confirmRecordingWithoutSurgery(subject_fullname, outcome, askFcn)
+function proceed = confirmRecordingWithoutSurgery(subject_fullname, outcome, askFcn, error_message)
 %CONFIRMRECORDINGWITHOUTSURGERY Ask whether to register a recording whose surgery is missing
 %
 %   With "Add surgery & insertion device if missing ?" checked, createRecording
@@ -25,6 +25,11 @@ function proceed = confirmRecordingWithoutSurgery(subject_fullname, outcome, ask
 %                               option chosen; closing the prompt must return
 %                               cancel_option. Not called when the surgery was
 %                               registered.
+%       error_message (char/string, optional) - Why the insert failed, shown
+%                               in the prompt for 'failed'. registerSurgery keeps
+%                               it in app.AllSurgeryStuff.error_message rather than
+%                               showing its own dialog, because a uiconfirm that
+%                               does not wait would be covered by this prompt.
 %
 %   Outputs:
 %       proceed (logical) - true to register the recording without a surgery
@@ -39,19 +44,27 @@ function proceed = confirmRecordingWithoutSurgery(subject_fullname, outcome, ask
 %
 %   See also: createRecording, addSurgeryData, registerSurgery
 
+if nargin < 4
+    error_message = '';
+end
+
 PROCEED_OPTION = 'Register without surgery';
 CANCEL_OPTION = 'Cancel';
 
 outcome = char(outcome);
 subject_fullname = char(subject_fullname);
+error_message = char(error_message);
 
 switch outcome
     case 'registered'
         proceed = true;
         return
     case 'failed'
-        why = sprintf(['The surgery for %s could not be registered ' ...
-            '(the error was shown and reported to Slack).'], subject_fullname);
+        why = sprintf('The surgery for %s could not be registered (reported to Slack).', ...
+            subject_fullname);
+        if ~isempty(error_message)
+            why = sprintf('%s\n\nError: %s', why, error_message);
+        end
     case 'closed'
         why = sprintf(['No surgery was registered for %s: ' ...
             'the surgery dialog was closed.'], subject_fullname);

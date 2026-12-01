@@ -32,10 +32,14 @@ function registerSurgery(app, event)
 %   'registered' and the figure is closed, which releases the uiwait in
 %   addSurgeryData and lets createRecording carry on. On any error the outcome is
 %   set to 'failed', the transaction is cancelled - so nothing is half-written -,
-%   the failure is reported to Slack through notifySlackJobFailure, an error
-%   uiconfirm is shown on app.UIFigure and the figure is closed. createRecording
-%   then asks the operator (confirmRecordingWithoutSurgery) whether to register
-%   the recording without a surgery, before any file is moved.
+%   the failure is reported to Slack through notifySlackJobFailure and the
+%   error message is kept in app.AllSurgeryStuff.error_message. The figure is
+%   closed either way, after the try, so nothing that runs after the commit can
+%   turn a registered surgery into a failed one. createRecording then shows the
+%   error in its prompt (confirmRecordingWithoutSurgery), which asks the
+%   operator whether to register the recording without a surgery, before any
+%   file is moved. That prompt waits for an answer; a separate error uiconfirm
+%   here would not, and the prompt would cover it.
 %
 %   Inputs:
 %       app (RecordingProcessJobGUI) - The GUI application object
@@ -82,13 +86,14 @@ try
     end
     conn.commitTransaction
     app.AllSurgeryStuff.outcome = 'registered';
-    close(app.AllSurgeryStuff.surgeryFigure);
 catch err
     % First, so createRecording asks before moving files whatever fails below.
     app.AllSurgeryStuff.outcome = 'failed';
     if exist('conn', 'var')
         err = cancelOpenTransaction(conn, err);
     end
+    % createRecording shows it in its prompt, which waits for the operator.
+    app.AllSurgeryStuff.error_message = err.message;
     notifySlackJobFailure('Surgery registration', struct( ...
         'system', app.Configuration.System, ...
         'recording_modality', app.Configuration.RecordingModality, ...
@@ -96,12 +101,9 @@ catch err
         'user_id', surgery_struct.user_id, ...
         'surgery_start_time', surgery_struct.surgery_start_time, ...
         'num_devices', app.AllSurgeryStuff.numDevices), err);
-    uiconfirm(app.UIFigure,['Surgery data could not be registered: ' err.message], ...
-        '', ...
-        'Options',{'OK'}, ...
-        'Icon','error');
-    close(app.AllSurgeryStuff.surgeryFigure);
 end
+% Outside the try, so nothing after the commit can mark the surgery as failed.
+close(app.AllSurgeryStuff.surgeryFigure);
 
 
 
