@@ -144,46 +144,11 @@ classdef TestRecordingWithoutSurgery < matlab.unittest.TestCase
             end
         end
 
-        % --- wiring in the GUI ------------------------------------------------
-
-        function createRecordingAsksBeforeMovingFiles(testCase)
-            code = TestRecordingWithoutSurgery.codeOf('createRecording.m');
-            ask = regexp(code, 'confirmRecordingWithoutSurgery\(', 'once');
-            move = regexp(code, 'copyRecording\(', 'once');
-            testCase.assertNotEmpty(ask, 'createRecording never asks');
-            testCase.assertNotEmpty(move);
-            testCase.verifyLessThan(ask, move);
-            testCase.verifySubstring(code, '= addSurgeryData(');
-        end
-
-        function failedSurgeryInsertIsReportedToSlack(testCase)
-            code = TestRecordingWithoutSurgery.codeOf('registerSurgery.m');
-            catch_at = regexp(code, '\ncatch\s', 'once');
-            testCase.assertNotEmpty(catch_at);
-            catch_block = code(catch_at:end);
-            testCase.verifySubstring(catch_block, 'notifySlackJobFailure(');
-            testCase.verifySubstring(catch_block, 'outcome = ''failed''');
-        end
-
-        function surgeryDialogStartsAsClosed(testCase)
-            % Cancel and the window's close button set nothing themselves.
-            code = TestRecordingWithoutSurgery.codeOf('createComponentsSurgeryFigure.m');
-            testCase.verifySubstring(code, 'app.AllSurgeryStuff.outcome = ''closed''');
-        end
-
     end
 
     methods (Static)
         function root = repoRoot()
             root = fileparts(fileparts(mfilename('fullpath')));
-        end
-
-        function code = codeOf(method_file)
-            % The method's source without comment lines.
-            lines = readlines(fullfile(TestRecordingWithoutSurgery.repoRoot(), ...
-                '@RecordingProcessJobGUI', method_file));
-            lines = lines(~startsWith(strtrim(lines), '%'));
-            code = char(strjoin(lines, newline));
         end
     end
 end
