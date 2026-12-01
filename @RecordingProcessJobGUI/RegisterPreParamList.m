@@ -31,8 +31,9 @@ function RegisterPreParamList(app, event)
 %
 %   Both inserts run inside a single transaction: on success it commits,
 %   reports success, clears the listbox and refreshes the cached params via
-%   fillParams / fillPreParamsSets; on any error it calls cancelTransaction so the
-%   list header cannot be left in the DB without its steps.
+%   fillParams / fillPreParamsSets; on any error it rolls back through
+%   cancelOpenTransaction so the list header cannot be left in the DB without
+%   its steps.
 %
 %   As with the paramsets, the stored list description is prefixed with the
 %   selected user and today's date (app.UserPreparamListDrop.Value '_' yyyy-mm-dd
@@ -140,10 +141,10 @@ try
     updateBusyLabel(app, true);
 
 catch err
-    if exist('conn', 'var') && conn.inTransaction
-        conn.cancelTransaction
+    if exist('conn', 'var')
+        err = cancelOpenTransaction(conn, err);
     end
-    uiconfirm(app.UIFigure,['Preprocess Steps was not created' err.message], ...
+    uiconfirm(app.UIFigure,['Preprocess Steps were not created: ' err.message], ...
     '', ...
     'Options',{'OK'}, ...
     'Icon','error');
