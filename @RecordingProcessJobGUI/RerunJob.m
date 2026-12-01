@@ -69,8 +69,8 @@ try
     
     
 catch err
-    if exist('conn', 'var') && conn.inTransaction
-        conn.cancelTransaction
+    if exist('conn', 'var')
+        err = cancelOpenTransaction(conn, err);
     end
     notifySlackJobFailure('Job rerun', struct( ...
         'system', app.Configuration.System, ...

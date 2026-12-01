@@ -79,8 +79,8 @@ try
     conn.commitTransaction
     close(app.AllSurgeryStuff.surgeryFigure);
 catch err
-    if exist('conn', 'var') && conn.inTransaction
-        conn.cancelTransaction
+    if exist('conn', 'var')
+        err = cancelOpenTransaction(conn, err);
     end
     uiconfirm(app.UIFigure,['Surgery data could not be registered' err.message], ...
         '', ...

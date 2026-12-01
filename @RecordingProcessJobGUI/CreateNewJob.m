@@ -102,8 +102,8 @@ try
      updateBusyLabel(app, true);
 
 catch err
-    if exist('conn', 'var') && conn.inTransaction
-        conn.cancelTransaction
+    if exist('conn', 'var')
+        err = cancelOpenTransaction(conn, err);
     end
     notifySlackJobFailure('Job creation', struct( ...
         'system', app.Configuration.System, ...

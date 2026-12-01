@@ -234,9 +234,7 @@ if status ~= -1
         
         
     catch err
-        if conn.inTransaction
-            conn.cancelTransaction
-        end
+        err = cancelOpenTransaction(conn, err);
         notifySlackJobFailure('Recording registration', slack_context, err);
         uiconfirm(app.UIFigure,['Recording was not created' err.message], ...
             '', ...
