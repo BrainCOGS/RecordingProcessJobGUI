@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.12,<3.15"
 # dependencies = ["suite2p[gui]"]
 # ///
 """Launch the suite2p GUI, optionally loading a processing output directory.

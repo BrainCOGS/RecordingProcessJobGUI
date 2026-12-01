@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.12,<3.15"
 # dependencies = ["iblapps", "iblatlas", "ibllib", "phylib", "numpy", "setuptools"]
 #
 # [tool.uv.sources]

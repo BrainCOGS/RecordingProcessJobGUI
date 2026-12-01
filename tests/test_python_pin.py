@@ -93,6 +93,46 @@ def test_pin_satisfies_requires_python():
     assert read_pin() >= (int(m[1]), int(m[2]))
 
 
+LAUNCHERS = [
+    "open_phy.py",
+    "open_suite2p.py",
+    "open_ibl_atlas.py",
+    "prepare_ephys_ibl_data.py",
+]
+
+
+def script_requires_python(path: Path) -> str:
+    """requires-python from a PEP 723 `# /// script` header."""
+    m = re.search(
+        r"(?m)^# /// script\s*$\n(?P<body>(?:^#(?: .*)?$\n)+?)^# ///\s*$",
+        path.read_text(encoding="utf-8"),
+    )
+    assert m, f"{path.name} has no PEP 723 script header"
+    body = "\n".join(line[2:] for line in m["body"].splitlines())
+    return tomllib.loads(body)["requires-python"]
+
+
+@pytest.mark.parametrize("name", LAUNCHERS)
+def test_launcher_caps_python(name):
+    # The launchers resolve fresh, outside uv.lock, on the newest CPython that
+    # fits requires-python. On 3.15 that meant compiling h5py (phy), fill-voids
+    # (suite2p) and pandas / scikit-image (atlas), so each caps the version.
+    spec = script_requires_python(ROOT / "PythonScripts" / name)
+    caps = re.findall(r"<\s*(\d+)\.(\d+)", spec)
+    assert caps, f"{name}: requires-python = {spec!r} has no upper bound"
+    assert read_pin() < (int(caps[0][0]), int(caps[0][1])), (
+        f"{name}: requires-python = {spec!r} excludes the pinned {PIN_FILE.read_text().strip()}"
+    )
+
+
+def test_script_requires_python_parses_header(tmp_path):
+    p = tmp_path / "s.py"
+    p.write_text(
+        '# /// script\n# requires-python = ">=3.12,<3.15"\n# dependencies = []\n#\n# ///\nprint()\n'
+    )
+    assert script_requires_python(p) == ">=3.12,<3.15"
+
+
 @pytest.mark.parametrize("platform", ["win_amd64"])
 def test_lock_has_wheels_for_pin(lock, platform):
     missing = missing_wheels(lock, read_pin(), platform)

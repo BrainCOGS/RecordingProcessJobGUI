@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.12,<3.15"
 # dependencies = ["phy"]
 # ///
 """Launch the phy template GUI on a kilosort output directory.
