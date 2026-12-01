@@ -5,8 +5,10 @@ function configParams(app)
 %   RecordingProcessJobGUI constructor calls - before createComponents and
 %   startupFcn - because it also opens the database connection: it sets the
 %   DB_PREFIX environment variable to 'u19_' (which tells the vendored DataJoint
-%   schemas which MySQL databases to bind to) and then calls connect_tech() to log
-%   in. Nothing DataJoint-related works until this has run.
+%   schemas which MySQL databases to bind to), calls connect_tech() to log in,
+%   and then loadSchemas to build every schema the GUI uses on that login.
+%   Nothing DataJoint-related works until this has run. A schema package used
+%   for the first time anywhere else must be added to that loadSchemas list.
 %
 %   The rest of the file exists so that no other method has to hard-code an
 %   element-table class or a column name. Electrophysiology and imaging use
@@ -61,6 +63,7 @@ function configParams(app)
 %
 %   Dependencies:
 %       - connect_tech (opens the DataJoint connection)
+%       - loadSchemas (builds each schema on that connection)
 %       - DataJoint tables: pipeline_ephys_element.* (ClusteringParamSet,
 %         PreClusterParamSet, PreClusterParamSteps, PreClusterParamStepsStep,
 %         ClusteringMethod, PreClusterMethod), pipeline_imaging_element.*
@@ -74,6 +77,11 @@ function configParams(app)
 
 setenv('DB_PREFIX', 'u19_');
 connect_tech();
+% Build every schema the GUI uses while dj.conn still holds this login. Each
+% keeps the connection, so later table use and tableConn never need dj.conn,
+% which cannot log in again on its own (see loadSchemas).
+loadSchemas({'action', 'acquisition', 'lab', 'subject', 'recording', ...
+    'recording_process', 'pipeline_ephys_element', 'pipeline_imaging_element'});
 
 app.params_desc_field = 'paramset_desc';
 app.params_idx_field = 'paramset_idx';

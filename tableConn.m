@@ -1,4 +1,4 @@
-function conn = tableConn(table)
+function conn = tableConn(table, loginFcn)
 %TABLECONN The dj.Connection a DataJoint table sends its queries through
 %
 %   Use this, not dj.conn(), to get the connection for a transaction or a raw
@@ -16,15 +16,21 @@ function conn = tableConn(table)
 %   the same connection the inserts go through. A different dj.Connection
 %   object would start and cancel a transaction that the inserts never join.
 %
-%   Limitation: the first use of a schema in a session still goes through
-%   dj.conn, because U19 getSchema builds dj.Schema(dj.conn, ...). recording
-%   and recording_process load in startupFcn, and action in createRecording
-%   just before the surgery dialog. The paramset tables only load in MATLAB
-%   when the params come from getParamsFromMatlab rather than Python, so
-%   RegisterPreParamList can still hit this.
+%   The first use of a schema in a session still goes through dj.conn, because
+%   U19 getSchema builds dj.Schema(dj.conn, ...). configParams therefore builds
+%   every schema the GUI uses with loadSchemas right after connect_tech, while
+%   dj.conn still holds the login.
+%
+%   If the schema is not built and dj.conn has lost the login anyway (for
+%   example 'clear functions' wiped both), tableConn logs in again with
+%   connect_tech once and retries, so a write callback does not fail with
+%   'Output argument "connObj" ... not assigned'. Any other error is rethrown.
 %
 %   Inputs:
 %       table (dj.internal.Table) - A table object, e.g. recording.Recording
+%       loginFcn (function handle, optional) - Logs in again when dj.conn has
+%                               lost the login. Default @connect_tech; tests
+%                               pass a stand-in.
 %
 %   Outputs:
 %       conn (dj.Connection) - The connection of the table's schema
@@ -33,12 +39,25 @@ function conn = tableConn(table)
 %       conn = tableConn(recording.Recording);
 %       conn.startTransaction();
 %
-%   See also: createRecording, registerSurgery, CreateNewJob, RerunJob,
-%             RegisterPreParamList, getParamsFromMatlab, fetch_table_except
+%   See also: loadSchemas, createRecording, registerSurgery, CreateNewJob,
+%             RerunJob, RegisterPreParamList, getParamsFromMatlab,
+%             fetch_table_except
 
 if ~isa(table, 'dj.internal.Table')
     error('tableConn:NotATable', ...
         'tableConn needs a DataJoint table object, not a %s', class(table));
 end
-conn = table.schema.conn;
+if nargin < 2
+    loginFcn = @connect_tech;
+end
+try
+    conn = table.schema.conn;
+catch err
+    % The vendored dj.conn returns no output when it holds no login.
+    if ~strcmp(err.identifier, 'MATLAB:unassignedOutputs')
+        rethrow(err);
+    end
+    loginFcn();
+    conn = table.schema.conn;
+end
 end

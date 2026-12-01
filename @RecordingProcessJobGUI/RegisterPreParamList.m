@@ -34,6 +34,8 @@ function RegisterPreParamList(app, event)
 %   fillParams / fillPreParamsSets; on any error it rolls back through
 %   cancelOpenTransaction so the list header cannot be left in the DB without
 %   its steps.
+%   If something fails after the commit, the steps are registered: the GUI
+%   says so with a warning.
 %
 %   As with the paramsets, the stored list description is prefixed with the
 %   selected user and today's date (app.UserPreparamListDrop.Value '_' yyyy-mm-dd
@@ -124,13 +126,15 @@ end
 struct_steps = table2struct(table_steps);
 
 %Insert the corresponding records
+committed = false;
 try
     conn = tableConn(this_steps_table.table_class);
     conn.startTransaction();
      insert(this_steps_table.table_class(), new_step_record);
      insert(this_steps_step_table.table_class(), struct_steps);
      conn.commitTransaction
-    
+     committed = true;
+
     uiconfirm(app.UIFigure,'Preprocess Steps were registered successfully', ...
     'Steps Creation Success', ...
     'Options',{'OK'}, ...
@@ -141,6 +145,16 @@ try
     updateBusyLabel(app, true);
 
 catch err
+    if committed
+        % The steps are registered; only updating the GUI failed.
+        updateBusyLabel(app, true);
+        uiconfirm(app.UIFigure, ['Preprocess Steps were registered, but ' ...
+            'updating the GUI afterwards failed: ' err.message], ...
+            '', ...
+            'Options',{'OK'}, ...
+            'Icon','warning');
+        return
+    end
     if exist('conn', 'var')
         err = cancelOpenTransaction(conn, err);
     end

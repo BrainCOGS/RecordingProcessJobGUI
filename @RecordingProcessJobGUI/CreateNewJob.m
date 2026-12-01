@@ -26,6 +26,8 @@ function CreateNewJob(app, event)
 %   returns to the "Manage Processing Jobs" tab. On failure the transaction is
 %   cancelled, so a job can never be left without its params record, and the
 %   failure is reported to Slack through notifySlackJobFailure.
+%   If something fails after the commit, the job exists: the GUI says so with a
+%   warning, nothing goes to Slack and the button stays off.
 %
 %   Inputs:
 %       app (RecordingProcessJobGUI) - The application object. Reads
@@ -62,10 +64,11 @@ job_data = fetch(recording_process.Processing & app.jobid_to_copy,'recording_id'
 job_data = rmfield(job_data, 'job_id');
 job_data.status_processing_id = 0;
 
+committed = false;
 try
     conn = tableConn(recording_process.Processing);
     conn.startTransaction();
-    %Insert recording and then recordingProcess 
+    %Insert recording and then recordingProcess
     insert(recording_process.Processing, job_data);
     new_job_id = fetch(recording_process.Processing, 'ORDER BY job_id desc LIMIT 1');
     post_path = spec_fullfile('/', job_data.recording_process_pre_path, ['job_id_' num2str(new_job_id.job_id)]);
@@ -88,7 +91,8 @@ try
     
     end
     conn.commitTransaction;
-    
+    committed = true;
+
     fillJobTable(app);
     fillRecordingSubject(app);
     fillRecordingUser(app);
@@ -102,6 +106,18 @@ try
      updateBusyLabel(app, true);
 
 catch err
+    if committed
+        % The job is registered; only updating the GUI failed. The button stays
+        % off, as on success: a retry would create a second job.
+        updateBusyLabel(app, true);
+        uiconfirm(app.UIFigure, ['Job was registered with id ' ...
+            num2str(new_job_id.job_id) ...
+            ', but updating the GUI afterwards failed: ' err.message], ...
+            '', ...
+            'Options',{'OK'}, ...
+            'Icon','warning');
+        return
+    end
     if exist('conn', 'var')
         err = cancelOpenTransaction(conn, err);
     end

@@ -218,10 +218,16 @@ modality.
   Callbacks take the connection from the table they write to with
   `tableConn(<table>)`, never `dj.conn()`: `connect_tech` does not store its
   credentials in `dj.config`, so `dj.conn()` cannot reconnect on its own.
+  For the same reason `configParams` builds every schema the GUI uses with
+  `loadSchemas` right after `connect_tech()`, so no schema needs `dj.conn()`
+  later. A new schema package must be added to that list by hand; no test
+  checks it. If the login is lost anyway, `tableConn` logs in again once with
+  `connect_tech`.
 - **U19 pipeline schemas** — `recording` (Recording, Status, Modality,
   DefaultParams, RecordingBehaviorSession, RecordingRecordingSession),
   `recording_process` (Processing, Status, LogStatus), `subject`, `lab`,
-  `action.Surgery`, `pipeline_ephys_element.*`, `pipeline_imaging_element.*`.
+  `acquisition.Session`, `action.Surgery`, `pipeline_ephys_element.*`,
+  `pipeline_imaging_element.*`.
 - **Python** — [uv](https://docs.astral.sh/uv/), installed by the user and
   located at startup by `getPythonEnv`; no conda. `read_params.py` and `upload_params.py`
   run against the root `pyproject.toml`, while `open_phy.py`, `open_suite2p.py`
@@ -232,7 +238,7 @@ modality.
 - **`dirwalk/`** — recursive recording-directory discovery.
 - **ROBOCOPY** — moving recording files to cup (Windows).
 - **Repo-root helpers** — `fetchDataDJTable`, `fetch_table_except`, `tableConn`,
-  `confirmRecordingWithoutSurgery`,
+  `confirmRecordingWithoutSurgery`, `loadSchemas`,
   `convertTable2Categorical`, `loadJSONfile`, `saveJSONfile`, `catstruct`,
   `copy_gui_vars` / `load_gui_vars`, `find_datestr_recording_directory`,
   `get_mod_time_directory`.
