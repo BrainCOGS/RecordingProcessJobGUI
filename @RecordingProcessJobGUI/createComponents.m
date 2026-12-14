@@ -14,7 +14,7 @@ function createComponents(app)
 %   The tabs, in creation order:
 %     1. app.AddRecordingProcessingJobTab   "Add Recording" - recording directory
 %        dropdown and its Refresh button, behavior-session pickers, surgery
-%        checkbox, and the create button. Callbacks: fillRecordingDirectories,
+%        checkbox, the delete-local-data checkbox, and the create button. Callbacks: fillRecordingDirectories,
 %        findLikelyBehaviorSessionFromRecDir,
 %        checkBoxSessionRecording, restoreColorSessionDropDown,
 %        DefaultParamsCheckBoxToggle, createRecordingButton.
@@ -180,6 +180,17 @@ app.SurgeryCheckBox.Layout.Column = [5 7];
 app.SurgeryCheckBox.Value = true;
 app.SurgeryCheckBox.FontSize = 16;
 app.SurgeryCheckBox.Enable = 'on';
+
+% Create DeleteLocalDataCheckBox
+app.DeleteLocalDataCheckBox = uicheckbox(app.GridLayout2);
+app.DeleteLocalDataCheckBox.Text = 'Delete local data after copying it to cup?';
+app.DeleteLocalDataCheckBox.Tooltip = ['Checked: the files are moved to cup (ROBOCOPY /MOV) and removed from this computer. ' ...
+    'Unchecked: the files are copied to cup and kept here.'];
+app.DeleteLocalDataCheckBox.Layout.Row = 1;
+app.DeleteLocalDataCheckBox.Layout.Column = [5 7];
+app.DeleteLocalDataCheckBox.Value = true;
+app.DeleteLocalDataCheckBox.FontSize = 16;
+app.DeleteLocalDataCheckBox.Enable = 'on';
 
 
 % Create IstherebehaviorSessionCheckBox

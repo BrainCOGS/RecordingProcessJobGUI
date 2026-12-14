@@ -1,9 +1,10 @@
 
 function createRecording(app, event)
-%CREATERECORDING Move recording files to cup and insert the recording into recording.Recording
+%CREATERECORDING Copy recording files to cup and insert the recording into recording.Recording
 %
 %   The centerpiece of the "Add Recording" flow. Assembles the recording.Recording
-%   key from the Tab 1 form, ROBOCOPYs the local data directory to cup, and then
+%   key from the Tab 1 form, ROBOCOPYs the local data directory to cup (deleting
+%   the local files afterwards only if app.DeleteLocalDataCheckBox is checked), and then
 %   inserts Recording + its session part table + DefaultParams inside a single
 %   DataJoint transaction. Called by createRecordingButton (default-params path)
 %   or by checkParamSelection (hand-picked-params path).
@@ -163,13 +164,17 @@ try
     key.status_recording_id = 2;
 
 
+    % Whether ROBOCOPY deletes the local files once they are on cup (/MOV)
+    delete_local = logical(app.DeleteLocalDataCheckBox.Value);
+
     % What to tell Slack if the copy or the insert fails
     slack_context = struct( ...
         'system', key.location, ...
         'recording_modality', key.recording_modality, ...
         'subject_fullname', key_part.subject_fullname, ...
         'local_directory', this_local_directory, ...
-        'recording_directory', key.recording_directory);
+        'recording_directory', key.recording_directory, ...
+        'delete_local', delete_local);
 
     % The connection the inserts go through, taken before anything is moved.
     % dj.conn() may hold no connection at all (see tableConn).
@@ -188,10 +193,15 @@ catch err
     return
 end
 
-% Move recording files from the local machine to cup
+% Copy (or move) recording files from the local machine to cup
 try
-    progressdlg = uiprogressdlg(app.UIFigure, 'Message','Moving session files to cup. Local files are removed after copying.', 'Indeterminate','on');
-    status = copyRecording(app, this_recording_directory, this_local_directory, key.recording_modality);
+    if delete_local
+        copy_message = 'Moving session files to cup. Local files are removed after copying.';
+    else
+        copy_message = 'Copying session files to cup. Local files are kept.';
+    end
+    progressdlg = uiprogressdlg(app.UIFigure, 'Message', copy_message, 'Indeterminate','on');
+    status = copyRecording(app, this_recording_directory, this_local_directory, key.recording_modality, delete_local);
     close(progressdlg)
 catch err
     if exist('progressdlg', 'var') && isvalid(progressdlg)

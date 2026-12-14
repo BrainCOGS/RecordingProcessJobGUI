@@ -1,12 +1,13 @@
-function status = copyRecording(app, bucket_rel_recording_directory, local_directory, recording_modality)
-%COPYRECORDING Move recording files from the local machine to cup
+function status = copyRecording(app, bucket_rel_recording_directory, local_directory, recording_modality, delete_local)
+%COPYRECORDING Copy (or move) recording files from the local machine to cup
 %
-%   Moves the raw data onto the lab's network storage before the
+%   Copies the raw data onto the lab's network storage before the
 %   recording is registered, which is why createRecording can skip straight to
 %   status_recording_id = 2. The destination root is looked up per modality in
 %   app.RootDirectories.(recording_modality) and joined with the cup-relative
 %   recording_directory built by createRecording; the folder is created if it does
-%   not exist. ROBOCOPY /E includes empty subdirectories and /MOV removes
+%   not exist. The ROBOCOPY command comes from buildRobocopyCommand: /E includes
+%   empty subdirectories, and only when delete_local is true does /MOV remove
 %   each source file after it is copied. Windows only.
 %
 %   Inputs:
@@ -16,16 +17,19 @@ function status = copyRecording(app, bucket_rel_recording_directory, local_direc
 %       local_directory                   - Full path of the local source directory
 %       recording_modality                - 'electrophysiology' or 'imaging'; keys
 %                                           into app.RootDirectories
+%       delete_local                      - true to delete the local files after
+%                                           copying them (optional, default true,
+%                                           the behavior before this option existed)
 %
 %   Outputs:
-%       status - 1 if files were moved, 3 if files were moved and the
+%       status - 1 if files were copied, 3 if files were copied and the
 %                destination also contained extra files, or -1 on failure.
 %
 %   Dependencies:
-%       - ROBOCOPY (Windows)
+%       - ROBOCOPY (Windows), buildRobocopyCommand
 %       - app.RootDirectories, populated from the modality configuration
 %
-%   See also: createRecording, spec_fullfile
+%   See also: createRecording, buildRobocopyCommand, spec_fullfile
 
 this_root_directory = app.RootDirectories.(recording_modality);
 
@@ -35,12 +39,13 @@ if ~isfolder(full_recording_dir)
     mkdir(full_recording_dir);
 end
 
-% Include matching and attribute-only differences so a retry can move files
-% that would otherwise be skipped because a copy already exists on cup.
-move_command = sprintf('ROBOCOPY "%s" "%s" /E /MOV /IS /IT', ...
-    local_directory, full_recording_dir);
+if nargin < 5
+    delete_local = true;
+end
 
-[status, ~] = system(move_command);
+copy_command = buildRobocopyCommand(local_directory, full_recording_dir, delete_local);
+
+[status, ~] = system(copy_command);
 
 if status ~= 1 && status ~= 3
     status = -1;
