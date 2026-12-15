@@ -31,24 +31,31 @@ function createRecording(app, event)
 %   is stored with forward slashes; the Windows-separator form is what is handed to
 %   copyRecording.
 %
-%   status_recording_id is set to 2 directly: because this method already moves the
-%   data to cup itself, statuses 0 (new) and 1 (copying) are skipped.
+%   status_recording_id is set to 2 directly: because this method already copies
+%   the data to cup itself (moving it when app.DeleteLocalDataCheckBox is checked,
+%   copying and keeping the local files when not), statuses 0 (new) and 1
+%   (copying) are skipped.
 %
 %   If app.SurgeryCheckBox is set and action.Surgery has no entry for the subject,
 %   addSurgeryData is called first. If the surgery was not registered (the insert
 %   failed, or the dialog was closed), confirmRecordingWithoutSurgery asks whether
 %   to register the recording without one. Cancel stops there, before any file
-%   is moved, and frees the button again. On success the recording id is reported, the
+%   is copied, and frees the button again. On success the recording id is reported, the
 %   Recording Table tab is refreshed and selected, and the param selection state
 %   (app.PreParamSelectionTable / app.ParamSelectionTable and the fragment list
-%   boxes) is reset. On any error inside the transaction it is cancelled, so a
-%   failed insert never leaves a half-registered recording. Files already moved
-%   remain on cup. Any failure -- reading the form and the DB before
-%   the copy, the copy itself, or the insert -- shows one error dialog, re-enables
-%   the button and is reported to Slack through notifySlackJobFailure.
+%   boxes) is reset, as is app.DeleteLocalDataCheckBox (back to checked), so
+%   keeping the local files is chosen again for each recording. On any error
+%   inside the transaction it is cancelled, so a failed insert never leaves a
+%   half-registered recording. Files already copied remain on cup (and, if they
+%   were moved, are no longer on this computer). Any failure -- reading the form
+%   and the DB before the copy, the copy itself, or the insert -- shows one error
+%   dialog, re-enables the button and is reported to Slack through
+%   notifySlackJobFailure. A copy that did not succeed (copyRecording returns -1,
+%   see interpretRobocopyExitCode) says why, and whether it was a copy or a move.
 %   If something fails after the commit (refreshing the tables or the dialog),
 %   the recording is registered: the GUI says so with a warning, nothing goes
-%   to Slack and the button stays off, so it cannot be registered twice.
+%   to Slack, the checkbox is reset and the button stays off, so it cannot be
+%   registered twice.
 %
 %   Inputs:
 %       app (RecordingProcessJobGUI) - The GUI application object
@@ -59,7 +66,8 @@ function createRecording(app, event)
 %   Outputs:
 %       None - Inserts recording.Recording, one of
 %              recording.RecordingBehaviorSession / RecordingRecordingSession,
-%              and recording.DefaultParams; moves recording files to cup
+%              and recording.DefaultParams; copies (or moves) recording files
+%              to cup
 %
 %   Dependencies:
 %       - DataJoint tables: recording.Recording, recording.RecordingBehaviorSession,
@@ -116,7 +124,7 @@ try
 
 
     % Add surgery if needed. If it was not registered (insert failed, or the
-    % dialog was closed), the operator decides now, before any file is moved.
+    % dialog was closed), the operator decides now, before any file is copied.
     surgery_info = fetch(action.Surgery & key_part);
     if app.SurgeryCheckBox.Value && isempty(surgery_info)
         surgery_outcome = addSurgeryData(app, key_part.subject_fullname, user_id, app.Configuration.RecordingModality);
@@ -176,7 +184,7 @@ try
         'recording_directory', key.recording_directory, ...
         'delete_local', delete_local);
 
-    % The connection the inserts go through, taken before anything is moved.
+    % The connection the inserts go through, taken before anything is copied.
     % dj.conn() may hold no connection at all (see tableConn).
     conn = tableConn(recording.Recording);
 catch err
@@ -201,7 +209,7 @@ try
         copy_message = 'Copying session files to cup. Local files are kept.';
     end
     progressdlg = uiprogressdlg(app.UIFigure, 'Message', copy_message, 'Indeterminate','on');
-    status = copyRecording(app, this_recording_directory, this_local_directory, key.recording_modality, delete_local);
+    [status, copy_problem] = copyRecording(app, this_recording_directory, this_local_directory, key.recording_modality, delete_local);
     close(progressdlg)
 catch err
     if exist('progressdlg', 'var') && isvalid(progressdlg)
@@ -263,11 +271,14 @@ if status ~= -1
         
         app.CreateProcessingJobButton2.Enable = 'off';
         
+        % Keeping the local files is chosen per recording, not carried over
+        app.DeleteLocalDataCheckBox.Value = true;
         
     catch err
         if committed
             % The recording is registered; only updating the GUI failed. The
             % button stays off, as on success: a retry would register it twice.
+            app.DeleteLocalDataCheckBox.Value = true;
             updateBusyLabel(app, true);
             uiconfirm(app.UIFigure, ['Recording was registered with id ' ...
                 num2str(recording_id.recording_id) ...
@@ -290,8 +301,14 @@ if status ~= -1
 else
     %copyRecording returned -1 without throwing, so there is no err to report
     notifySlackJobFailure('Recording copy to cup', slack_context, ...
-        'copyRecording returned -1');
-    uiconfirm(app.UIFigure,'Recording was not created because the move to cup failed', ...
+        ['copyRecording returned -1: ' copy_problem]);
+    if delete_local
+        copy_verb = 'move';
+    else
+        copy_verb = 'copy';
+    end
+    uiconfirm(app.UIFigure,['Recording was not created because the ' copy_verb ...
+        ' to cup did not succeed. ' copy_problem], ...
         '', ...
         'Options',{'OK'}, ...
         'Icon','error');

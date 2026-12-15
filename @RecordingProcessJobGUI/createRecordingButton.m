@@ -9,11 +9,17 @@ function createRecordingButton(app, event)
 %   Three warnings can be raised, each as an uiconfirm the user must accept:
 %     1. checkLocaldirSessionMatch says the subject nickname / date parsed out of
 %        the local recording directory do not match the selected behavior session.
-%     2. The (local_directory, location) pair is already in recording.Recording.
+%     2. The (local_directory, location) pair is already in recording.Recording,
+%        with or without a behavior session. This happens when the local files
+%        were kept after the copy to cup (app.DeleteLocalDataCheckBox unchecked),
+%        so the folder is still listed in the dropdown. The prompt names the
+%        existing recording id(s) and defaults to Cancel; only "Register again"
+%        goes on.
 %     3. The selected (subject_fullname, session_date, session_number) is already
 %        in recording.RecordingBehaviorSession.
-%   Any answer other than "OK" aborts silently. Note that the paths are normalized
-%   to forward slashes before querying, because that is how they are stored.
+%   Any answer other than "OK" (or "Register again") aborts silently. Note that
+%   the paths are normalized to forward slashes before querying, because that is
+%   how they are stored.
 %
 %   If the user confirms:
 %     - DefaultParametersCheckBox checked  -> calls createRecording directly, which
@@ -37,8 +43,7 @@ function createRecordingButton(app, event)
 %       None - Either registers the recording or arms the Select Parameters tab
 %
 %   Dependencies:
-%       - DataJoint tables: recording.Recording (via app.RecordingTable),
-%         recording.RecordingBehaviorSession
+%       - DataJoint tables: recording.Recording, recording.RecordingBehaviorSession
 %       - checkLocaldirSessionMatch, createRecording, fillUserParams,
 %         fillParams2Select, updateBusyLabel
 %
@@ -57,7 +62,9 @@ local_directory       = strrep(local_directory,'\','/');
 query.local_directory = local_directory;
 query.location        = app.Configuration.System;
 
-recorded_previously = fetch(app.RecordingTable & query);
+% recording.Recording itself, not app.RecordingTable: that view joins
+% RecordingBehaviorSession and misses recordings registered without behavior.
+recorded_previously = fetch(recording.Recording & query);
 
 %Get behavior key
 behavior_session = app.BehaviorSessions( ...
@@ -83,9 +90,19 @@ if ~dir_session_match
         'Icon','warning');
 end
 if selection == "OK" && ~isempty(recorded_previously)
-    selection = uiconfirm(app.UIFigure,{'Recording file (recording directory & system) already in DB', ...
-        'Do you want to proceed  ?'},'Confirm recording',...
+    previous_ids = strjoin(arrayfun(@(r) num2str(r.recording_id), recorded_previously, ...
+        'UniformOutput', false), ', ');
+    answer = uiconfirm(app.UIFigure,{['This local directory is already registered on this system as recording ' ...
+        previous_ids '.'], ...
+        'Its files are probably still here because they were kept after the copy to cup.', ...
+        'Register it again as a new recording?'},'Recording already registered',...
+        'Options',{'Register again','Cancel'}, ...
+        'DefaultOption','Cancel', ...
+        'CancelOption','Cancel', ...
         'Icon','warning');
+    if ~strcmp(answer, 'Register again')
+        selection = "Cancel";
+    end
 end
 if selection == "OK" && ~isempty(session_previously)
     selection = uiconfirm(app.UIFigure,{'Behavior session recording already in DB', ...

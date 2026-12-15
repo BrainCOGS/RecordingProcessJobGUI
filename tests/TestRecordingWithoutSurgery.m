@@ -79,14 +79,15 @@ classdef TestRecordingWithoutSurgery < matlab.unittest.TestCase
             testCase.verifySubstring(msg, 'dialog was closed');
         end
 
-        function promptSaysNothingIsMovedYet(testCase)
+        function promptSaysNothingIsCopiedYet(testCase)
             calls = containers.Map('KeyType', 'double', 'ValueType', 'any');
             confirmRecordingWithoutSurgery(testCase.Subject, 'closed', ...
                 @(varargin) recordAndAnswer(calls, 'Cancel', varargin{:}));
             args = calls(1);
             msg = args{1};
-            testCase.verifySubstring(msg, 'moved to cup');
-            testCase.verifySubstring(msg, 'nothing is moved or registered');
+            % Copied, not moved: the operator may have chosen to keep the local files.
+            testCase.verifySubstring(msg, 'copied to cup');
+            testCase.verifySubstring(msg, 'nothing is copied or registered');
         end
 
         function cancelIsTheSafeDefault(testCase)
