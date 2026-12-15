@@ -476,7 +476,7 @@ classdef RecordingProcessJobGUI < matlab.apps.AppBase
         controlEnables(app, structEnables);
         createRecordingButton(app, event);
         createRecording(app, event);
-        status = copyRecording(app, this_recording_directory, this_local_directory, recording_modality, delete_local);
+        [status, message] = copyRecording(app, this_recording_directory, this_local_directory, recording_modality, delete_local);
         dir_session_match = checkLocaldirSessionMatch(app,local_directory, subject_fullname, session_date);
         findLikelyBehaviorSessionFromRecDir(app,event);
         fillRecordingDirectories(app, event);

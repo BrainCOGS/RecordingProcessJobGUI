@@ -1,4 +1,4 @@
-function status = copyRecording(app, bucket_rel_recording_directory, local_directory, recording_modality, delete_local)
+function [status, message] = copyRecording(app, bucket_rel_recording_directory, local_directory, recording_modality, delete_local)
 %COPYRECORDING Copy (or move) recording files from the local machine to cup
 %
 %   Copies the raw data onto the lab's network storage before the
@@ -9,6 +9,11 @@ function status = copyRecording(app, bucket_rel_recording_directory, local_direc
 %   not exist. The ROBOCOPY command comes from buildRobocopyCommand: /E includes
 %   empty subdirectories, and only when delete_local is true does /MOV remove
 %   each source file after it is copied. Windows only.
+%
+%   Whether the copy succeeded is decided by interpretRobocopyExitCode: only
+%   exit codes 1 and 3 (files copied) count. An empty local directory (0 or 2),
+%   mismatched files (4-7) and failed copies (8 and above) return -1 with a
+%   message saying which, for createRecording to show.
 %
 %   Inputs:
 %       app (RecordingProcessJobGUI)      - The GUI application object
@@ -22,14 +27,18 @@ function status = copyRecording(app, bucket_rel_recording_directory, local_direc
 %                                           the behavior before this option existed)
 %
 %   Outputs:
-%       status - 1 if files were copied, 3 if files were copied and the
-%                destination also contained extra files, or -1 on failure.
+%       status  - 1 if files were copied, 3 if files were copied and the
+%                 destination also contained extra files, or -1 when the
+%                 recording must not be registered.
+%       message - '' on success, otherwise why the copy did not succeed
+%                 (see interpretRobocopyExitCode)
 %
 %   Dependencies:
-%       - ROBOCOPY (Windows), buildRobocopyCommand
+%       - ROBOCOPY (Windows), buildRobocopyCommand, interpretRobocopyExitCode
 %       - app.RootDirectories, populated from the modality configuration
 %
-%   See also: createRecording, buildRobocopyCommand, spec_fullfile
+%   See also: createRecording, buildRobocopyCommand, interpretRobocopyExitCode,
+%             spec_fullfile
 
 this_root_directory = app.RootDirectories.(recording_modality);
 
@@ -47,7 +56,8 @@ copy_command = buildRobocopyCommand(local_directory, full_recording_dir, delete_
 
 [status, ~] = system(copy_command);
 
-if status ~= 1 && status ~= 3
+[copied, message] = interpretRobocopyExitCode(status);
+if ~copied
     status = -1;
 end
 

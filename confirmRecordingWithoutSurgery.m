@@ -8,7 +8,7 @@ function proceed = confirmRecordingWithoutSurgery(subject_fullname, outcome, ask
 %   files to cup (ROBOCOPY /MOV, local copies deleted) and registered the
 %   recording without a surgery. Whether a missing surgery should block the
 %   recording is not decided, so the operator decides here, before any file is
-%   moved.
+%   copied (or moved, see app.DeleteLocalDataCheckBox).
 %
 %   Kept free of the GUI and the DB so it can be tested; createRecording passes
 %   a uiconfirm as askFcn.
@@ -34,7 +34,7 @@ function proceed = confirmRecordingWithoutSurgery(subject_fullname, outcome, ask
 %   Outputs:
 %       proceed (logical) - true to register the recording without a surgery
 %                           (or when the surgery was registered), false to
-%                           stop before the files are moved
+%                           stop before the files are copied
 %
 %   Example:
 %       proceed = confirmRecordingWithoutSurgery('jk8386_jknpx11', 'closed', ...
@@ -74,13 +74,13 @@ switch outcome
 end
 
 message = sprintf(['%s\n\nRegister the recording without a surgery? ' ...
-    'Its files are then moved to cup.\n\n' ...
-    '%s stops here; nothing is moved or registered.'], why, CANCEL_OPTION);
+    'Its files are then copied to cup.\n\n' ...
+    '%s stops here; nothing is copied or registered.'], why, CANCEL_OPTION);
 
 selection = askFcn(message, 'Surgery not registered', ...
     {PROCEED_OPTION, CANCEL_OPTION}, CANCEL_OPTION);
 
-% Anything but an explicit yes stops before the files are moved.
+% Anything but an explicit yes stops before the files are copied.
 proceed = (ischar(selection) || (isstring(selection) && isscalar(selection))) ...
     && strcmp(selection, PROCEED_OPTION);
 
