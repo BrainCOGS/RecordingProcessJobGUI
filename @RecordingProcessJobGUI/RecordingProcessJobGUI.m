@@ -101,6 +101,7 @@ classdef RecordingProcessJobGUI < matlab.apps.AppBase
         RecordingDirectoryDropDown      matlab.ui.control.DropDown
         RefreshRecordingDirectoriesButton matlab.ui.control.Button
         SurgeryCheckBox                 matlab.ui.control.CheckBox
+        DeleteLocalDataCheckBox         matlab.ui.control.CheckBox
         IstherebehaviorSessionCheckBox  matlab.ui.control.CheckBox
         BehaviorSessionDropDownLabel    matlab.ui.control.Label
         BehaviorSessionDropDown         matlab.ui.control.DropDown
@@ -475,7 +476,7 @@ classdef RecordingProcessJobGUI < matlab.apps.AppBase
         controlEnables(app, structEnables);
         createRecordingButton(app, event);
         createRecording(app, event);
-        status = copyRecording(app, this_recording_directory, this_local_directory, recording_modality);
+        status = copyRecording(app, this_recording_directory, this_local_directory, recording_modality, delete_local);
         dir_session_match = checkLocaldirSessionMatch(app,local_directory, subject_fullname, session_date);
         findLikelyBehaviorSessionFromRecDir(app,event);
         fillRecordingDirectories(app, event);
