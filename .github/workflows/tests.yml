@@ -35,7 +35,7 @@ jobs:
 
       # python-version exports UV_PYTHON and keys the cache per version, so
       # the two legs on one OS don't race to save the same entry.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
@@ -86,9 +86,9 @@ jobs:
 
       # Public repositories can run MATLAB on GitHub-hosted runners without a
       # license.
-      - uses: matlab-actions/setup-matlab@f9e43010f1ae678f7cfa0542fe2a4f60f7d1ad8d  # v3.1.0
+      - uses: matlab-actions/setup-matlab@31e8a613854930ab264642ff7484d4461689f95c  # v3.2.1
 
-      - uses: matlab-actions/run-command@bfa857648f4895aa98a446fe41c85e0788421ed5  # v3.3.0
+      - uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde  # v3.4.1
         with:
           command: >-
             addpath(pwd); addpath(fullfile(pwd, 'tests'));
@@ -104,7 +104,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
 
